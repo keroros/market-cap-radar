@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>市值雷达</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="panel">
+        <div class="header">
+          <div>
+            <h1>市值雷达</h1>
+            <p>美股、港股、A股统一换算为人民币市值。</p>
+          </div>
+          <button id="refreshButton" type="button">刷新数据</button>
+        </div>
+
+        <form id="addForm" class="add-form">
+          <label for="symbolInput">搜索股票</label>
+          <input
+            id="symbolInput"
+            name="symbol"
+            type="text"
+            autocomplete="off"
+            placeholder="输入代码、中文名或英文名"
+          />
+          <button type="submit">添加</button>
+          <div id="searchSuggestions" class="suggestions" hidden></div>
+        </form>
+
+        <div class="toolbar">
+          <span id="statusText">等待刷新</span>
+          <div class="toolbar-actions">
+            <label class="sort-control" for="sortSelect">
+              排序
+              <select id="sortSelect">
+                <option value="marketCap">人民币市值</option>
+                <option value="country">国家或地区</option>
+                <option value="market">股票市场</option>
+              </select>
+            </label>
+            <button id="resetButton" class="secondary" type="button">恢复默认列表</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="rank-col">排名</th>
+                <th>代码</th>
+                <th>名称</th>
+                <th class="num">人民币市值</th>
+                <th>国家或地区</th>
+                <th>市场</th>
+                <th class="num">涨跌额 / 幅度</th>
+                <th>30日走势</th>
+                <th>更新时间</th>
+                <th>状态</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="quoteRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
