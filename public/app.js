@@ -1,5 +1,23 @@
 const defaultSymbols = ["AAPL", "MSFT", "0700.HK", "9988.HK", "600519.SS", "000858.SZ"];
 const storageKey = "stock-market-cap-demo-symbols";
+const columnPrefsKey = "stock-market-cap-demo-columns";
+const marketCapUnitKey = "stock-market-cap-demo-market-cap-unit";
+const fallbackUsdCnyRate = 7.1;
+const columns = [
+  { id: "select", label: "选择" },
+  { id: "rank", label: "排名" },
+  { id: "symbol", label: "代码" },
+  { id: "name", label: "名称" },
+  { id: "marketCap", label: "市值" },
+  { id: "peRatio", label: "市盈率" },
+  { id: "country", label: "国家或地区" },
+  { id: "market", label: "市场" },
+  { id: "change", label: "涨跌幅" },
+  { id: "sparkline", label: "30日走势" },
+  { id: "updatedAt", label: "更新时间" },
+  { id: "status", label: "状态" },
+  { id: "actions", label: "操作" }
+];
 const countryByUsSymbol = {
   // 中国公司（含美股 ADR/ADS）
   BABA: "中国",
@@ -111,6 +129,8 @@ const englishNameBySymbol = {
 };
 
 const rowsEl = document.querySelector("#quoteRows");
+const cardsEl = document.querySelector("#quoteCards");
+const tableHeadEl = document.querySelector("thead");
 const formEl = document.querySelector("#addForm");
 const inputEl = document.querySelector("#symbolInput");
 const suggestionsEl = document.querySelector("#searchSuggestions");
@@ -118,18 +138,36 @@ const statusEl = document.querySelector("#statusText");
 const refreshButton = document.querySelector("#refreshButton");
 const resetButton = document.querySelector("#resetButton");
 const sortSelect = document.querySelector("#sortSelect");
+const columnTogglesEl = document.querySelector("#columnToggles");
+const poolButton = document.querySelector("#poolButton");
+const poolPanel = document.querySelector("#poolPanel");
+const poolContent = document.querySelector("#poolContent");
+const poolCloseButton = document.querySelector("#poolCloseButton");
+const bulkBar = document.querySelector("#bulkBar");
+const selectedCountEl = document.querySelector("#selectedCount");
+const bulkDeleteButton = document.querySelector("#bulkDeleteButton");
+const clearSelectionButton = document.querySelector("#clearSelectionButton");
+const selectAllQuotesEl = document.querySelector("#selectAllQuotes");
 
 let symbols = loadSymbols();
 let quotes = symbols.map((symbol) => ({ symbol }));
 let searchResults = [];
+let allStocks = [];
 let searchTimer;
 let activeSearchQuery = "";
 let refreshInFlight = false;
 let sortMode = "marketCap";
+let columnVisibility = loadColumnVisibility();
+let marketCapUnit = loadMarketCapUnit();
 let highlightedSymbol = "";
 let highlightTimer;
+let selectedSymbols = new Set();
+let selectedPoolSymbols = new Set();
 
+renderColumnToggles();
+updateMarketCapLabels();
 render();
+refreshQuotes();
 
 formEl.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -178,21 +216,42 @@ async function addFromSearchInput() {
 
 async function addSymbol(item) {
   const symbol = String(item?.symbol || "").trim().toUpperCase();
+  await addSymbols([symbol]);
+}
 
-  if (!symbol || symbols.includes(symbol)) {
+async function addSymbols(nextSymbols) {
+  const normalized = nextSymbols.map((symbol) => String(symbol || "").trim().toUpperCase()).filter(Boolean);
+  const additions = normalized.filter((symbol) => !symbols.includes(symbol));
+
+  if (additions.length === 0) {
     inputEl.value = "";
     hideSuggestions();
     return;
   }
-  highlightedSymbol = symbol;
-  symbols = [...symbols, symbol];
-  quotes = [...quotes, { symbol }];
+
+  highlightedSymbol = additions.at(-1);
+  symbols = [...symbols, ...additions];
+  quotes = [...quotes, ...additions.map((symbol) => ({ symbol }))];
+  additions.forEach((symbol) => selectedPoolSymbols.delete(symbol));
   saveSymbols();
   inputEl.value = "";
   searchResults = [];
   hideSuggestions();
   render();
   await refreshQuotes();
+  if (!poolPanel.hidden && allStocks.length > 0) renderCompanyPool();
+}
+
+function removeSymbols(removeList) {
+  const removeSet = new Set(removeList);
+  if (removeSet.size === 0) return;
+
+  symbols = symbols.filter((item) => !removeSet.has(item));
+  quotes = quotes.filter((quote) => !removeSet.has(quote.symbol));
+  selectedSymbols = new Set([...selectedSymbols].filter((symbol) => !removeSet.has(symbol)));
+  saveSymbols();
+  render();
+  if (!poolPanel.hidden && allStocks.length > 0) renderCompanyPool();
 }
 
 refreshButton.addEventListener("click", refreshQuotes);
@@ -205,6 +264,8 @@ resetButton.addEventListener("click", () => {
   quotes = symbols.map((symbol) => ({ symbol }));
   saveSymbols();
   render();
+  refreshQuotes();
+  if (!poolPanel.hidden && allStocks.length > 0) renderCompanyPool();
 });
 
 sortSelect.addEventListener("change", () => {
@@ -212,16 +273,128 @@ sortSelect.addEventListener("change", () => {
   render();
 });
 
+columnTogglesEl.addEventListener("change", (event) => {
+  const input = event.target.closest("[data-column-toggle]");
+  if (!input) return;
+
+  columnVisibility = {
+    ...columnVisibility,
+    [input.dataset.columnToggle]: input.checked
+  };
+  saveColumnVisibility();
+  render();
+});
+
+poolButton.addEventListener("click", () => {
+  if (poolPanel.hidden) {
+    showCompanyPool();
+  } else {
+    poolPanel.hidden = true;
+  }
+});
+
+poolCloseButton.addEventListener("click", () => {
+  poolPanel.hidden = true;
+});
+
+poolPanel.addEventListener("click", (event) => {
+  if (event.target === poolPanel) {
+    poolPanel.hidden = true;
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !poolPanel.hidden) {
+    poolPanel.hidden = true;
+  }
+});
+
+poolContent.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-pool-add]");
+  if (button) {
+    addSymbols([button.dataset.poolAdd]);
+    return;
+  }
+
+  const action = event.target.closest("[data-pool-action]");
+  if (!action) return;
+
+  if (action.dataset.poolAction === "add-all") {
+    addSymbols(allStocks.map((stock) => stock.symbol));
+  }
+
+  if (action.dataset.poolAction === "add-selected") {
+    addSymbols([...selectedPoolSymbols]);
+  }
+
+  if (action.dataset.poolAction === "clear-selected") {
+    selectedPoolSymbols.clear();
+    renderCompanyPool();
+  }
+});
+
+poolContent.addEventListener("change", (event) => {
+  const checkbox = event.target.closest("[data-pool-select]");
+  if (!checkbox) return;
+
+  const symbol = checkbox.dataset.poolSelect;
+  if (checkbox.checked) {
+    selectedPoolSymbols.add(symbol);
+  } else {
+    selectedPoolSymbols.delete(symbol);
+  }
+  renderCompanyPool();
+});
+
+tableHeadEl.addEventListener("click", (event) => {
+  handleMarketCapToggle(event);
+});
+
 rowsEl.addEventListener("click", (event) => {
+  removeFromClick(event);
+});
+rowsEl.addEventListener("change", handleQuoteSelectionChange);
+
+cardsEl.addEventListener("click", (event) => {
+  if (handleMarketCapToggle(event)) return;
+  removeFromClick(event);
+});
+cardsEl.addEventListener("change", handleQuoteSelectionChange);
+
+bulkDeleteButton.addEventListener("click", () => {
+  removeSymbols([...selectedSymbols]);
+});
+
+clearSelectionButton.addEventListener("click", () => {
+  selectedSymbols.clear();
+  render();
+});
+
+selectAllQuotesEl.addEventListener("change", () => {
+  selectedSymbols = selectAllQuotesEl.checked ? new Set(symbols) : new Set();
+  render();
+});
+
+function handleQuoteSelectionChange(event) {
+  const checkbox = event.target.closest("[data-select-symbol]");
+  if (!checkbox) return;
+
+  const symbol = checkbox.dataset.selectSymbol;
+  if (checkbox.checked) {
+    selectedSymbols.add(symbol);
+  } else {
+    selectedSymbols.delete(symbol);
+  }
+  render();
+}
+
+function removeFromClick(event) {
   const button = event.target.closest("[data-remove]");
   if (!button) return;
 
   const symbol = button.dataset.remove;
-  symbols = symbols.filter((item) => item !== symbol);
-  quotes = quotes.filter((quote) => quote.symbol !== symbol);
-  saveSymbols();
-  render();
-});
+  removeSymbols([symbol]);
+}
 
 function loadSymbols() {
   try {
@@ -239,6 +412,112 @@ function saveSymbols() {
   localStorage.setItem(storageKey, JSON.stringify(symbols));
 }
 
+function loadColumnVisibility() {
+  const defaults = Object.fromEntries(columns.map((column) => [column.id, true]));
+  try {
+    const stored = JSON.parse(localStorage.getItem(columnPrefsKey) || "null");
+    return { ...defaults, ...(stored && typeof stored === "object" ? stored : {}) };
+  } catch {
+    localStorage.removeItem(columnPrefsKey);
+    return defaults;
+  }
+}
+
+function saveColumnVisibility() {
+  localStorage.setItem(columnPrefsKey, JSON.stringify(columnVisibility));
+}
+
+function loadMarketCapUnit() {
+  const stored = localStorage.getItem(marketCapUnitKey);
+  return stored === "usd" ? "usd" : "cny";
+}
+
+function saveMarketCapUnit() {
+  localStorage.setItem(marketCapUnitKey, marketCapUnit);
+}
+
+function renderColumnToggles() {
+  columnTogglesEl.innerHTML = columns
+    .map(
+      (column) => `
+        <label class="column-toggle">
+          <input
+            type="checkbox"
+            data-column-toggle="${escapeHtml(column.id)}"
+            ${columnVisibility[column.id] ? "checked" : ""}
+          />
+          <span>${escapeHtml(column.label)}</span>
+        </label>
+      `
+    )
+    .join("");
+}
+
+function visibleColumnCount() {
+  return Math.max(1, columns.filter((column) => columnVisibility[column.id]).length);
+}
+
+function applyColumnVisibility() {
+  document.querySelectorAll("[data-col]").forEach((element) => {
+    element.hidden = columnVisibility[element.dataset.col] === false;
+  });
+  document.querySelectorAll("[data-card-field]").forEach((element) => {
+    element.hidden = columnVisibility[element.dataset.cardField] === false;
+  });
+}
+
+function captureScroll() {
+  return {
+    windowY: window.scrollY,
+    tableX: document.querySelector(".table-wrap")?.scrollLeft || 0,
+    poolY: document.querySelector(".pool-list")?.scrollTop || 0
+  };
+}
+
+function restoreScroll(snapshot) {
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: snapshot.windowY, left: window.scrollX });
+    const tableWrap = document.querySelector(".table-wrap");
+    if (tableWrap) tableWrap.scrollLeft = snapshot.tableX;
+    const poolList = document.querySelector(".pool-list");
+    if (poolList) poolList.scrollTop = snapshot.poolY;
+  });
+}
+
+function renderBulkBar() {
+  const count = selectedSymbols.size;
+  bulkBar.hidden = count === 0;
+  selectedCountEl.textContent = `已选择 ${count} 只股票`;
+  bulkDeleteButton.disabled = count === 0;
+
+  if (selectAllQuotesEl) {
+    selectAllQuotesEl.checked = symbols.length > 0 && count === symbols.length;
+    selectAllQuotesEl.indeterminate = count > 0 && count < symbols.length;
+  }
+}
+
+function toggleMarketCapUnit() {
+  marketCapUnit = marketCapUnit === "cny" ? "usd" : "cny";
+  saveMarketCapUnit();
+  updateMarketCapLabels();
+  render();
+}
+
+function updateMarketCapLabels() {
+  document.querySelectorAll("[data-market-cap-toggle]").forEach((button) => {
+    if (button.classList.contains("header-toggle")) {
+      button.textContent = `市值（${marketCapUnitLabel()}）`;
+    }
+    button.title = "点击切换人民币/美元";
+  });
+}
+
+function handleMarketCapToggle(event) {
+  if (!event.target.closest("[data-market-cap-toggle]")) return false;
+  toggleMarketCapUnit();
+  return true;
+}
+
 async function refreshQuotes() {
   if (refreshInFlight) return;
 
@@ -249,7 +528,7 @@ async function refreshQuotes() {
 
   refreshInFlight = true;
   setLoading(true);
-  statusEl.textContent = `正在刷新 ${symbols.length} 只股票...`;
+  statusEl.textContent = `正在读取本地数据，${symbols.length} 只股票...`;
 
   try {
     const response = await fetch("/api/quotes", {
@@ -269,7 +548,7 @@ async function refreshQuotes() {
     saveSymbols();
     render();
     scheduleHighlightClear();
-    statusEl.textContent = `已刷新，${sortLabel()}排序`;
+    statusEl.textContent = `已读取本地数据，${sortLabel()}排序`;
   } catch (error) {
     statusEl.textContent = error?.message || "刷新失败";
   } finally {
@@ -280,7 +559,77 @@ async function refreshQuotes() {
 
 function setLoading(loading) {
   refreshButton.disabled = loading;
-  refreshButton.textContent = loading ? "刷新中..." : "刷新数据";
+  refreshButton.textContent = loading ? "读取中..." : "读取本地数据";
+}
+
+async function showCompanyPool() {
+  poolPanel.hidden = false;
+  poolContent.innerHTML = `<div class="suggestion-note">正在读取公司池...</div>`;
+
+  try {
+    const response = await fetch("/api/stocks");
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || `请求失败：${response.status}`);
+    }
+
+    const payload = await response.json();
+    allStocks = payload.stocks || [];
+    renderCompanyPool();
+  } catch (error) {
+    poolContent.innerHTML = `<div class="suggestion-note error">${escapeHtml(error?.message || "公司池读取失败")}</div>`;
+  }
+}
+
+function renderCompanyPool() {
+  const scroll = captureScroll();
+  if (allStocks.length === 0) {
+    poolContent.innerHTML = `<div class="suggestion-note">本地公司池为空，请先更新 data/stocks.json。</div>`;
+    restoreScroll(scroll);
+    return;
+  }
+
+  const available = allStocks.filter((stock) => !symbols.includes(stock.symbol));
+  const selectedAvailableCount = [...selectedPoolSymbols].filter((symbol) => available.some((stock) => stock.symbol === symbol)).length;
+
+  poolContent.innerHTML = `
+    <div class="pool-summary">
+      <span>共 ${allStocks.length} 家公司，${available.length} 家未添加，已选择 ${selectedAvailableCount} 家。</span>
+      <div class="pool-actions">
+        <button class="secondary" type="button" data-pool-action="add-all" ${available.length === 0 ? "disabled" : ""}>全部添加</button>
+        <button class="secondary" type="button" data-pool-action="add-selected" ${selectedAvailableCount === 0 ? "disabled" : ""}>添加选中</button>
+        <button class="secondary" type="button" data-pool-action="clear-selected" ${selectedPoolSymbols.size === 0 ? "disabled" : ""}>取消选择</button>
+      </div>
+    </div>
+    <div class="pool-list">
+      ${allStocks.map(renderPoolItem).join("")}
+    </div>
+  `;
+  restoreScroll(scroll);
+}
+
+function renderPoolItem(stock) {
+  const selected = symbols.includes(stock.symbol);
+  const checked = selectedPoolSymbols.has(stock.symbol);
+  return `
+    <article class="pool-item">
+      <label class="row-check">
+        <input type="checkbox" data-pool-select="${escapeHtml(stock.symbol)}" ${checked ? "checked" : ""} ${selected ? "disabled" : ""} />
+      </label>
+      <div class="pool-main">
+        <strong>${escapeHtml(stock.symbol)}</strong>
+        <span>${escapeHtml(stock.nameZh || stock.nameEn || stock.name || "-")}</span>
+        <em>${escapeHtml(stock.market || "-")} · ${escapeHtml(countryCode(stock.country || "-"))}</em>
+      </div>
+      <div class="pool-meta">
+        <span>${formatMoney(stock.marketCapCny)}</span>
+        ${renderStatus(stock)}
+        <button class="secondary pool-add" type="button" data-pool-add="${escapeHtml(stock.symbol)}" ${selected ? "disabled" : ""}>
+          ${selected ? "已在自选" : "添加"}
+        </button>
+      </div>
+    </article>
+  `;
 }
 
 function scheduleHighlightClear() {
@@ -295,13 +644,23 @@ function scheduleHighlightClear() {
 }
 
 function render() {
+  const scroll = captureScroll();
   if (quotes.length === 0) {
-    rowsEl.innerHTML = `<tr><td colspan="11" class="muted empty">还没有股票，请先添加代码。</td></tr>`;
+    rowsEl.innerHTML = `<tr><td colspan="${visibleColumnCount()}" class="muted empty">还没有股票，请先添加代码。</td></tr>`;
+    cardsEl.innerHTML = `<div class="muted empty-card">还没有股票，请先添加代码。</div>`;
+    applyColumnVisibility();
+    renderBulkBar();
+    restoreScroll(scroll);
     return;
   }
 
+  selectedSymbols = new Set([...selectedSymbols].filter((symbol) => symbols.includes(symbol)));
   const sorted = sortQuotes(quotes);
   rowsEl.innerHTML = renderRows(sorted);
+  cardsEl.innerHTML = renderCards(sorted);
+  applyColumnVisibility();
+  renderBulkBar();
+  restoreScroll(scroll);
 }
 
 function renderRows(sorted) {
@@ -313,7 +672,7 @@ function renderRows(sorted) {
       const group = groupName(quote);
       const groupRow =
         group && group !== currentGroup
-          ? ((currentGroup = group), `<tr class="group-row"><td colspan="11">${escapeHtml(group)}</td></tr>`)
+          ? ((currentGroup = group), `<tr class="group-row"><td colspan="${visibleColumnCount()}">${escapeHtml(group)}</td></tr>`)
           : "";
       rank += 1;
       return `${groupRow}${renderRow(quote, rank)}`;
@@ -322,7 +681,7 @@ function renderRows(sorted) {
 }
 
 function groupName(quote) {
-  if (sortMode === "country") return inferCountry(quote);
+  if (sortMode === "country") return countryCode(inferCountry(quote));
   if (sortMode === "market") return inferMarketSortName(quote);
   return "";
 }
@@ -336,7 +695,6 @@ function sortQuotes(items) {
       (a, b) =>
         countryRank(a) - countryRank(b) ||
         inferCountry(a).localeCompare(inferCountry(b), "zh-CN") ||
-        marketRank(a) - marketRank(b) ||
         byMarketCap(a, b)
     );
   }
@@ -349,60 +707,149 @@ function sortQuotes(items) {
 }
 
 function renderRow(quote, rank) {
-  const status = quote.error
-    ? `<span class="error">${escapeHtml(quote.error)}</span>`
-    : quote.marketCapCny
-      ? `<span class="ok">正常</span>`
-      : `<span class="muted">待刷新</span>`;
   const trendClass = Number(quote.changePercent) > 0 ? "up" : Number(quote.changePercent) < 0 ? "down" : "flat";
   const rowClass = quote.symbol === highlightedSymbol ? "newly-added" : "";
+  const name = displayCompanyName(quote);
 
   return `
     <tr class="${rowClass}">
-      <td class="rank">${rank}</td>
-      <td class="symbol">${escapeHtml(quote.symbol)}</td>
-      <td>${escapeHtml(displayCompanyName(quote))}</td>
-      <td class="num highlight">${formatMoney(quote.marketCapCny)}</td>
-      <td>${renderCountry(quote)}</td>
-      <td>${escapeHtml(quote.market || inferMarketSortName(quote))}</td>
-      <td class="num trend ${trendClass}">${formatChange(quote.changeAmount, quote.changePercent)}</td>
-      <td class="spark-cell">${renderSparkline(quote.sparkline, trendClass)}</td>
-      <td>${formatDate(quote.updatedAt)}</td>
-      <td>${status}</td>
-      <td><button class="remove" type="button" data-remove="${escapeHtml(quote.symbol)}">删除</button></td>
+      <td class="select-col" data-col="select">
+        <input type="checkbox" data-select-symbol="${escapeHtml(quote.symbol)}" aria-label="选择 ${escapeHtml(quote.symbol)}" ${selectedSymbols.has(quote.symbol) ? "checked" : ""} />
+      </td>
+      <td class="rank" data-col="rank">${rank}</td>
+      <td class="symbol" data-col="symbol">${escapeHtml(quote.symbol)}</td>
+      <td class="company-cell" data-col="name">${escapeHtml(name)}</td>
+      <td class="num market-cap" data-col="marketCap">
+        ${formatMarketCap(quote)}
+      </td>
+      <td class="num" data-col="peRatio">${formatPeRatio(quote.peRatio)}</td>
+      <td data-col="country">${renderCountry(quote)}</td>
+      <td data-col="market">${renderMarketBadge(quote)}</td>
+      <td class="num trend ${trendClass}" data-col="change">${formatChange(quote.changeAmount, quote.changePercent)}</td>
+      <td class="spark-cell" data-col="sparkline">${renderSparkline(quote.sparkline, trendClass)}</td>
+      <td class="time-cell" data-col="updatedAt">${formatDate(quote.updatedAt)}</td>
+      <td data-col="status">${renderStatus(quote)}</td>
+      <td data-col="actions">
+        <button class="remove icon-remove" type="button" data-remove="${escapeHtml(quote.symbol)}" aria-label="删除 ${escapeHtml(quote.symbol)}" title="删除">×</button>
+      </td>
     </tr>
   `;
 }
 
+function renderCards(sorted) {
+  let rank = 0;
+  let currentGroup = "";
+
+  return sorted
+    .map((quote) => {
+      const group = groupName(quote);
+      const groupBlock =
+        group && group !== currentGroup
+          ? ((currentGroup = group), `<div class="card-group">${escapeHtml(group)}</div>`)
+          : "";
+      rank += 1;
+      return `${groupBlock}${renderCard(quote, rank)}`;
+    })
+    .join("");
+}
+
+function renderCard(quote, rank) {
+  const trendClass = Number(quote.changePercent) > 0 ? "up" : Number(quote.changePercent) < 0 ? "down" : "flat";
+  const cardClass = quote.symbol === highlightedSymbol ? "newly-added" : "";
+  const name = displayCompanyName(quote);
+
+  return `
+    <article class="stock-card ${cardClass}">
+      <div class="card-topline">
+        <label class="row-check" data-card-field="select">
+          <input type="checkbox" data-select-symbol="${escapeHtml(quote.symbol)}" aria-label="选择 ${escapeHtml(quote.symbol)}" ${selectedSymbols.has(quote.symbol) ? "checked" : ""} />
+        </label>
+        <span class="rank-pill" data-card-field="rank">#${rank}</span>
+        <span data-card-field="status">${renderStatus(quote)}</span>
+      </div>
+      <div class="card-main">
+        <div class="card-identity">
+          <div class="symbol-line">
+            <span class="symbol" data-card-field="symbol">${escapeHtml(quote.symbol)}</span>
+            <span data-card-field="market">${renderMarketBadge(quote)}</span>
+          </div>
+          <h2 data-card-field="name">${escapeHtml(name)}</h2>
+          <div class="card-meta">
+            <span data-card-field="country">${renderCountry(quote)}</span>
+            <span data-card-field="updatedAt">${formatDate(quote.updatedAt)}</span>
+          </div>
+        </div>
+        <div class="card-value" data-card-field="marketCap">
+          <span>${marketCapUnitLabel()}市值</span>
+          <button class="value-toggle card-market-cap" type="button" data-market-cap-toggle title="点击切换人民币/美元">
+            <strong>${formatMarketCap(quote)}</strong>
+          </button>
+          <em class="trend ${trendClass}" data-card-field="change">${formatChange(quote.changeAmount, quote.changePercent)}</em>
+        </div>
+      </div>
+      <div class="card-metric" data-card-field="peRatio">
+        <span>市盈率</span>
+        <strong>${formatPeRatio(quote.peRatio)}</strong>
+      </div>
+      <div class="card-spark" data-card-field="sparkline">${renderSparkline(quote.sparkline, trendClass)}</div>
+      <button class="remove icon-remove" type="button" data-remove="${escapeHtml(quote.symbol)}" data-card-field="actions" aria-label="删除 ${escapeHtml(quote.symbol)}" title="删除">×</button>
+    </article>
+  `;
+}
+
+function renderStatus(quote) {
+  if (quote.error) {
+    return `<span class="status-badge status-error" title="${escapeHtml(quote.error)}">${escapeHtml(quote.error)}</span>`;
+  }
+  if (quote.status === "sample") {
+    return `<span class="status-badge status-warning" title="${escapeHtml(quote.message || "示例数据")}">示例</span>`;
+  }
+  if (quote.status === "stale") {
+    return `<span class="status-badge status-warning" title="${escapeHtml(quote.message || "数据需要更新")}">需更新</span>`;
+  }
+  if (quote.marketCapCny) {
+    return `<span class="status-badge status-ok">本地</span>`;
+  }
+  return `<span class="status-badge status-pending">待数据</span>`;
+}
+
+function renderMarketBadge(quote) {
+  return `<span class="market-badge">${escapeHtml(quote.market || inferMarketSortName(quote))}</span>`;
+}
+
 function displayCompanyName(quote) {
-  if (inferCountry(quote) === "中国") return quote.name || quote.symbol || "-";
+  if (inferCountry(quote) === "中国") return quote.nameZh || quote.name || quote.symbol || "-";
   const symbol = String(quote.symbol || "").toUpperCase();
   const baseSymbol = symbol.replace(/\.(HK|SS|SZ)$/i, "");
-  return englishNameBySymbol[symbol] || englishNameBySymbol[baseSymbol] || baseSymbol || quote.name || "-";
+  return quote.nameEn || englishNameBySymbol[symbol] || englishNameBySymbol[baseSymbol] || quote.name || baseSymbol || "-";
 }
 
 function renderCountry(quote) {
   const country = inferCountry(quote);
-  return `<span class="country"><span class="flag">${countryFlag(country)}</span><span>${escapeHtml(country)}</span></span>`;
+  return `<span class="country">${escapeHtml(countryCode(country))}</span>`;
 }
 
-function countryFlag(country) {
-  const flags = {
-    中国: "🇨🇳",
-    美国: "🇺🇸",
-    英国: "🇬🇧",
-    台湾: "🇹🇼",
-    荷兰: "🇳🇱",
-    丹麦: "🇩🇰",
-    德国: "🇩🇪",
-    日本: "🇯🇵"
+function countryCode(country) {
+  const codes = {
+    中国: "CN",
+    美国: "US",
+    英国: "GB",
+    台湾: "TW",
+    荷兰: "NL",
+    丹麦: "DK",
+    德国: "DE",
+    日本: "JP",
+    韩国: "KR",
+    法国: "FR",
+    瑞士: "CH"
   };
-  return flags[country] || "🏳";
+  return codes[country] || String(country || "-").slice(0, 3).toUpperCase();
 }
 
 function inferCountry(quote) {
   const symbol = String(quote.symbol || "");
   const baseSymbol = symbol.replace(/\.(HK|SS|SZ)$/i, "");
+  if (quote.country) return quote.country;
   if (symbol.endsWith(".HK")) return "中国";
   if (symbol.endsWith(".SS") || symbol.endsWith(".SZ")) return "中国";
   if (quote.market === "港股") return "中国";
@@ -449,7 +896,7 @@ async function updateSuggestions(query) {
     renderSuggestions(query);
   } catch {
     searchResults = [];
-    showSuggestions(`<div class="suggestion-note error">搜索失败，请稍后重试。</div>`);
+    showSuggestions(`<div class="suggestion-note error">读取本地搜索数据失败。</div>`);
   }
 }
 
@@ -517,6 +964,22 @@ function normalizeInputSymbol(value) {
   return normalized;
 }
 
+function marketCapUnitLabel() {
+  return marketCapUnit === "cny" ? "人民币" : "美元";
+}
+
+function formatMarketCap(quote) {
+  return marketCapUnit === "usd" ? formatUsdMoney(marketCapUsd(quote)) : formatMoney(quote.marketCapCny);
+}
+
+function marketCapUsd(quote) {
+  if (Number.isFinite(quote.marketCapUsd)) return quote.marketCapUsd;
+  if (quote.currency === "USD" && Number.isFinite(quote.marketCap)) return quote.marketCap;
+  if (!Number.isFinite(quote.marketCapCny)) return null;
+  const rate = Number.isFinite(quote.usdCnyRate) && quote.usdCnyRate > 0 ? quote.usdCnyRate : fallbackUsdCnyRate;
+  return quote.marketCapCny / rate;
+}
+
 function formatMoney(value) {
   if (!Number.isFinite(value)) return "-";
   const abs = Math.abs(value);
@@ -525,11 +988,24 @@ function formatMoney(value) {
   return `¥ ${formatNumber(value / divisor)}${suffix}`.trim();
 }
 
-function formatChange(amount, percent) {
+function formatUsdMoney(value) {
+  if (!Number.isFinite(value)) return "-";
+  const abs = Math.abs(value);
+  const suffix = abs >= 1e12 ? "万亿" : abs >= 1e8 ? "亿" : abs >= 1e4 ? "万" : "";
+  const divisor = abs >= 1e12 ? 1e12 : abs >= 1e8 ? 1e8 : abs >= 1e4 ? 1e4 : 1;
+  return `$ ${formatNumber(value / divisor)}${suffix}`.trim();
+}
+
+function formatChange(_amount, percent) {
   if (!Number.isFinite(percent)) return "-";
   const prefix = percent > 0 ? "+" : "";
-  const amountText = Number.isFinite(amount) ? `${prefix}${formatNumber(amount)}` : "";
-  return `${amountText} ${prefix}${formatNumber(percent)}%`.trim();
+  return `${prefix}${formatNumber(percent)}%`;
+}
+
+function formatPeRatio(value) {
+  if (!Number.isFinite(value)) return "-";
+  if (value < 0) return "亏损";
+  return formatNumber(value);
 }
 
 function renderSparkline(points, trendClass) {
@@ -575,12 +1051,13 @@ function formatNumber(value) {
 
 function formatDate(value) {
   if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
     month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
-  }).format(new Date(value));
+    day: "2-digit"
+  }).format(date);
 }
 
 function escapeHtml(value) {

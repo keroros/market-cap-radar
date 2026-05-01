@@ -1,0 +1,535 @@
+{
+  "meta": {
+    "updatedAt": "2026-05-01T08:20:59.534Z",
+    "note": "公司池基础信息：代码、名称、市场、国家或地区、币种和搜索别名。"
+  },
+  "companies": [
+    {
+      "symbol": "NVDA",
+      "nameZh": "英伟达",
+      "nameEn": "NVIDIA",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "nvidia",
+        "英伟达",
+        "辉达",
+        "NVIDIA Corporation"
+      ]
+    },
+    {
+      "symbol": "GOOGL",
+      "nameZh": "Alphabet",
+      "nameEn": "Alphabet",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "alphabet",
+        "google",
+        "谷歌",
+        "Alphabet Inc.",
+        "GOOG"
+      ]
+    },
+    {
+      "symbol": "AAPL",
+      "nameZh": "苹果",
+      "nameEn": "Apple",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "apple",
+        "苹果公司",
+        "苹果",
+        "Apple Inc."
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "nameZh": "微软",
+      "nameEn": "Microsoft",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "microsoft",
+        "微软公司",
+        "微软",
+        "Microsoft Corporation"
+      ]
+    },
+    {
+      "symbol": "TSM",
+      "nameZh": "台积电",
+      "nameEn": "TSMC",
+      "market": "美股",
+      "country": "台湾",
+      "currency": "USD",
+      "aliases": [
+        "tsmc",
+        "台积电",
+        "台湾积体电路",
+        "Taiwan Semiconductor"
+      ]
+    },
+    {
+      "symbol": "AVGO",
+      "nameZh": "博通",
+      "nameEn": "Broadcom",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "broadcom",
+        "博通",
+        "Broadcom Inc."
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "nameZh": "特斯拉",
+      "nameEn": "Tesla",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "tesla",
+        "特斯拉",
+        "Tesla Inc."
+      ]
+    },
+    {
+      "symbol": "0700.HK",
+      "nameZh": "腾讯控股",
+      "nameEn": "Tencent",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "tencent",
+        "腾讯",
+        "腾讯控股"
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "nameZh": "AMD",
+      "nameEn": "AMD",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "amd",
+        "超威半导体",
+        "Advanced Micro Devices"
+      ]
+    },
+    {
+      "symbol": "INTC",
+      "nameZh": "英特尔",
+      "nameEn": "Intel",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "intel",
+        "英特尔",
+        "Intel Corporation"
+      ]
+    },
+    {
+      "symbol": "9988.HK",
+      "nameZh": "阿里巴巴-W",
+      "nameEn": "Alibaba",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "alibaba",
+        "阿里",
+        "阿里巴巴",
+        "阿里巴巴-W",
+        "Alibaba Group"
+      ]
+    },
+    {
+      "symbol": "PDD",
+      "nameZh": "拼多多",
+      "nameEn": "PDD Holdings",
+      "market": "美股",
+      "country": "中国",
+      "currency": "USD",
+      "aliases": [
+        "pdd",
+        "拼多多",
+        "拼多多控股",
+        "PDD Holdings"
+      ]
+    },
+    {
+      "symbol": "06082.HK",
+      "nameZh": "壁仞科技",
+      "nameEn": "Biren Technology",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "壁仞",
+        "壁仞科技",
+        "biren",
+        "Biren Technology"
+      ]
+    },
+    {
+      "symbol": "1211.HK",
+      "nameZh": "比亚迪股份",
+      "nameEn": "BYD",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "byd",
+        "比亚迪",
+        "比亚迪股份",
+        "BYD Company"
+      ]
+    },
+    {
+      "symbol": "688041.SS",
+      "nameZh": "海光信息",
+      "nameEn": "Hygon Information",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "海光",
+        "海光信息",
+        "hygon"
+      ]
+    },
+    {
+      "symbol": "688256.SS",
+      "nameZh": "寒武纪",
+      "nameEn": "Cambricon",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "寒武纪",
+        "寒武纪-U",
+        "Cambricon"
+      ]
+    },
+    {
+      "symbol": "3690.HK",
+      "nameZh": "美团-W",
+      "nameEn": "Meituan",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "meituan",
+        "美团",
+        "美团-W"
+      ]
+    },
+    {
+      "symbol": "9999.HK",
+      "nameZh": "网易-S",
+      "nameEn": "NetEase",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "netease",
+        "网易",
+        "网易-S"
+      ]
+    },
+    {
+      "symbol": "QCOM",
+      "nameZh": "高通",
+      "nameEn": "Qualcomm",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "qualcomm",
+        "高通",
+        "Qualcomm Inc."
+      ]
+    },
+    {
+      "symbol": "CDNS",
+      "nameZh": "楷登电子",
+      "nameEn": "Cadence",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "cadence",
+        "楷登",
+        "楷登电子",
+        "Cadence Design Systems"
+      ]
+    },
+    {
+      "symbol": "SNPS",
+      "nameZh": "新思科技",
+      "nameEn": "Synopsys",
+      "market": "美股",
+      "country": "美国",
+      "currency": "USD",
+      "aliases": [
+        "synopsys",
+        "新思",
+        "新思科技",
+        "Synopsys Inc."
+      ]
+    },
+    {
+      "symbol": "9618.HK",
+      "nameZh": "京东集团-SW",
+      "nameEn": "JD.com",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "jd",
+        "jd.com",
+        "京东",
+        "京东集团"
+      ]
+    },
+    {
+      "symbol": "9888.HK",
+      "nameZh": "百度集团-SW",
+      "nameEn": "Baidu",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "baidu",
+        "百度",
+        "百度集团"
+      ]
+    },
+    {
+      "symbol": "688795.SS",
+      "nameZh": "摩尔线程",
+      "nameEn": "Moore Threads",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "摩尔线程",
+        "moore threads",
+        "摩尔线程-U"
+      ]
+    },
+    {
+      "symbol": "1024.HK",
+      "nameZh": "快手-W",
+      "nameEn": "Kuaishou",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "kuaishou",
+        "快手",
+        "快手-W"
+      ]
+    },
+    {
+      "symbol": "2015.HK",
+      "nameZh": "理想汽车-W",
+      "nameEn": "Li Auto",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "li auto",
+        "理想",
+        "理想汽车"
+      ]
+    },
+    {
+      "symbol": "MOONSHOT",
+      "nameZh": "月之暗面（Kimi）",
+      "nameEn": "Moonshot AI",
+      "market": "未上市",
+      "country": "中国",
+      "currency": "USD",
+      "aliases": [
+        "kimi",
+        "Kimi",
+        "月之暗面",
+        "Moonshot AI"
+      ]
+    },
+    {
+      "symbol": "BYTEDANCE",
+      "nameZh": "字节跳动",
+      "nameEn": "ByteDance",
+      "market": "未上市",
+      "country": "中国",
+      "currency": "USD",
+      "aliases": [
+        "字节",
+        "字节跳动",
+        "ByteDance",
+        "TikTok"
+      ]
+    },
+    {
+      "symbol": "DJI",
+      "nameZh": "大疆创新",
+      "nameEn": "DJI",
+      "market": "未上市",
+      "country": "中国",
+      "currency": "USD",
+      "aliases": [
+        "大疆",
+        "大疆创新",
+        "DJI",
+        "DJI Innovations"
+      ]
+    },
+    {
+      "symbol": "ENFLAME",
+      "nameZh": "燧原科技",
+      "nameEn": "Enflame",
+      "market": "未上市",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "燧原",
+        "燧原科技",
+        "Enflame",
+        "Enflame Technology"
+      ]
+    },
+    {
+      "symbol": "KUNLUNXIN",
+      "nameZh": "昆仑芯",
+      "nameEn": "Kunlunxin",
+      "market": "未上市",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "昆仑芯",
+        "昆仑芯科技",
+        "Kunlunxin",
+        "Kunlun Chip"
+      ]
+    },
+    {
+      "symbol": "9866.HK",
+      "nameZh": "蔚来-SW",
+      "nameEn": "NIO",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "nio",
+        "蔚来",
+        "蔚来汽车"
+      ]
+    },
+    {
+      "symbol": "9868.HK",
+      "nameZh": "小鹏汽车-W",
+      "nameEn": "XPeng",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "xpeng",
+        "小鹏",
+        "小鹏汽车"
+      ]
+    },
+    {
+      "symbol": "688521.SS",
+      "nameZh": "芯原股份",
+      "nameEn": "VeriSilicon",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "芯原",
+        "芯原股份",
+        "VeriSilicon"
+      ]
+    },
+    {
+      "symbol": "0100.HK",
+      "nameZh": "MiniMax",
+      "nameEn": "MiniMax",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "minimax",
+        "MiniMax",
+        "稀宇科技"
+      ]
+    },
+    {
+      "symbol": "02513.HK",
+      "nameZh": "智谱",
+      "nameEn": "Zhipu AI",
+      "market": "港股",
+      "country": "中国",
+      "currency": "HKD",
+      "aliases": [
+        "智谱",
+        "智谱AI",
+        "zhipu",
+        "Zhipu AI",
+        "ChatGLM"
+      ]
+    },
+    {
+      "symbol": "688018.SS",
+      "nameZh": "乐鑫科技",
+      "nameEn": "Espressif",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "乐鑫",
+        "乐鑫科技",
+        "Espressif"
+      ]
+    },
+    {
+      "symbol": "600519.SS",
+      "nameZh": "贵州茅台",
+      "nameEn": "Kweichow Moutai",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "moutai",
+        "茅台",
+        "贵州茅台"
+      ]
+    },
+    {
+      "symbol": "000858.SZ",
+      "nameZh": "五粮液",
+      "nameEn": "Wuliangye",
+      "market": "A股",
+      "country": "中国",
+      "currency": "CNY",
+      "aliases": [
+        "wuliangye",
+        "五粮液"
+      ]
+    }
+  ]
+}

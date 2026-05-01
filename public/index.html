@@ -10,33 +10,37 @@
     <main class="app">
       <section class="panel">
         <div class="header">
-          <div>
+          <div class="title-block">
+            <span class="eyebrow">Market Cap Radar</span>
             <h1>市值雷达</h1>
-            <p>美股、港股、A股统一换算为人民币市值。</p>
+            <p>读取本地数据文件，按市值统一排序。</p>
           </div>
-          <button id="refreshButton" type="button">刷新数据</button>
+          <button id="refreshButton" type="button">读取本地数据</button>
         </div>
 
         <form id="addForm" class="add-form">
           <label for="symbolInput">搜索股票</label>
-          <input
-            id="symbolInput"
-            name="symbol"
-            type="text"
-            autocomplete="off"
-            placeholder="输入代码、中文名或英文名"
-          />
+          <div class="search-field">
+            <input
+              id="symbolInput"
+              name="symbol"
+              type="text"
+              autocomplete="off"
+              placeholder="输入本地数据中的代码、中文名或英文名"
+            />
+            <div id="searchSuggestions" class="suggestions" hidden></div>
+          </div>
           <button type="submit">添加</button>
-          <div id="searchSuggestions" class="suggestions" hidden></div>
         </form>
 
         <div class="toolbar">
-          <span id="statusText">等待刷新</span>
+          <span id="statusText">等待读取本地数据</span>
           <div class="toolbar-actions">
+            <button id="poolButton" class="secondary" type="button">公司池</button>
             <label class="sort-control" for="sortSelect">
               排序
               <select id="sortSelect">
-                <option value="marketCap">人民币市值</option>
+                <option value="marketCap">市值</option>
                 <option value="country">国家或地区</option>
                 <option value="market">股票市场</option>
               </select>
@@ -45,26 +49,58 @@
           </div>
         </div>
 
+        <div class="column-panel">
+          <span>显示列</span>
+          <div id="columnToggles" class="column-toggles"></div>
+        </div>
+
+        <div id="bulkBar" class="bulk-bar" hidden>
+          <span id="selectedCount">已选择 0 只股票</span>
+          <button id="bulkDeleteButton" class="secondary danger" type="button">批量删除</button>
+          <button id="clearSelectionButton" class="secondary" type="button">取消选择</button>
+        </div>
+
+        <section id="poolPanel" class="pool-overlay" hidden>
+          <div class="pool-dialog" role="dialog" aria-modal="true" aria-labelledby="poolTitle">
+            <div class="pool-header">
+              <div>
+                <h2 id="poolTitle">本地公司池</h2>
+                <p>搜索和添加股票只会使用这个本地数据池。</p>
+              </div>
+              <button id="poolCloseButton" class="secondary" type="button">关闭</button>
+            </div>
+            <div id="poolContent"></div>
+          </div>
+        </section>
+
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th class="rank-col">排名</th>
-                <th>代码</th>
-                <th>名称</th>
-                <th class="num">人民币市值</th>
-                <th>国家或地区</th>
-                <th>市场</th>
-                <th class="num">涨跌额 / 幅度</th>
-                <th>30日走势</th>
-                <th>更新时间</th>
-                <th>状态</th>
-                <th></th>
+                <th class="select-col" data-col="select">
+                  <input id="selectAllQuotes" type="checkbox" aria-label="选择全部自选股" />
+                </th>
+                <th class="rank-col" data-col="rank">排名</th>
+                <th data-col="symbol">代码</th>
+                <th data-col="name">名称</th>
+                <th class="num" data-col="marketCap">
+                  <button class="header-toggle" type="button" data-market-cap-toggle>市值（人民币）</button>
+                </th>
+                <th class="num" data-col="peRatio">市盈率</th>
+                <th data-col="country">国家或地区</th>
+                <th data-col="market">市场</th>
+                <th class="num" data-col="change">涨跌幅</th>
+                <th data-col="sparkline">30日走势</th>
+                <th data-col="updatedAt">更新时间</th>
+                <th data-col="status">状态</th>
+                <th data-col="actions"></th>
               </tr>
             </thead>
             <tbody id="quoteRows"></tbody>
           </table>
         </div>
+
+        <div id="quoteCards" class="card-list"></div>
       </section>
     </main>
 
